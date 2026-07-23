@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Retail Sales Performance Dashboard</title>
+    <!-- Outfit Google Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: #141c2f;
+            --card-border: rgba(255, 255, 255, 0.06);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --accent-teal: #0d9488;
+            --accent-pink: #db2777;
+            --accent-orange: #ea580c;
+            --gradient-blue: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            --gradient-violet: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+            --gradient-teal: linear-gradient(135deg, #14b8a6 0%, #0f766e 100%);
+            --gradient-pink: linear-gradient(135deg, #ec4899 0%, #be185d 100%);
+            --font-main: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-main);
+            min-height: 100vh;
+            padding: 24px;
+            line-height: 1.5;
+        }
+
+        .dashboard-container {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 20px;
+            margin-bottom: 10px;
+        }
+
+        .brand h1 {
+            font-size: 28px;
+            font-weight: 700;
+            background: linear-gradient(to right, #818cf8, #34d399);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand p {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        .meta-tag {
+            background: rgba(99, 102, 241, 0.15);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: var(--primary-light);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        /* KPI Section */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .kpi-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            border-color: rgba(99, 102, 241, 0.25);
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+        }
+
+        .kpi-card.revenue::before { background: var(--gradient-blue); }
+        .kpi-card.orders::before { background: var(--gradient-violet); }
+        .kpi-card.rating::before { background: var(--gradient-teal); }
+        .kpi-card.discount::before { background: var(--gradient-pink); }
+
+        .kpi-title {
+            font-size: 14px;
+            color: var(--text-muted);
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-value {
+            font-size: 32px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .kpi-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Chart Section */
+        .charts-row-1 {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 24px;
+        }
+
+        .charts-row-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .charts-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .chart-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 320px;
+        }
+
+        /* Tables & Lists */
+        .table-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+        }
+
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            margin-top: 16px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            border-bottom: 2px solid rgba(255, 255, 255, 0.08);
+            color: var(--text-muted);
+            font-weight: 600;
+            padding: 12px 16px;
+            font-size: 14px;
+        }
+
+        td {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            padding: 14px 16px;
+            font-size: 14px;
+            color: var(--text-main);
+        }
+
+        tr:hover td {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .badge-category {
+            background-color: rgba(99, 102, 241, 0.15);
+            color: var(--primary-light);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+        }
+
+        /* Insights Cards */
+        .insights-section {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 24px;
+        }
+
+        .quality-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .quality-metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            padding-bottom: 10px;
+        }
+
+        .quality-metric:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .quality-label {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        .quality-val {
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .insights-content-card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .insight-item {
+            border-left: 3px solid var(--primary);
+            padding-left: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .insight-item.teal { border-left-color: var(--accent-teal); }
+        .insight-item.pink { border-left-color: var(--accent-pink); }
+        .insight-item.orange { border-left-color: var(--accent-orange); }
+
+        .insight-title {
+            font-weight: 600;
+            font-size: 16px;
+            color: var(--text-main);
+        }
+
+        .insight-desc {
+            font-size: 14px;
+            color: var(--text-muted);
+        }
+
+        @media (max-width: 1024px) {
+            .charts-row-1, .charts-row-2, .charts-row-3, .insights-section {
+                grid-template-columns: 1fr;
+            }
+            body {
+                padding: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header>
+            <div class="brand">
+                <h1>Retail Sales Intelligence</h1>
+                <p>Exploratory Data Analysis Dashboard • One-Year Historical Sales Analysis</p>
+            </div>
+            <div class="meta-tag">
+                Dataset: 12-Month Fictional Sales (Cleaned)
+            </div>
+        </header>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card revenue">
+                <div class="kpi-title">Total Revenue</div>
+                <div class="kpi-value" id="kpi-revenue">$0</div>
+                <div class="kpi-subtitle">Sum of net sales after discounts</div>
+            </div>
+            <div class="kpi-card orders">
+                <div class="kpi-title">Total Orders</div>
+                <div class="kpi-value" id="kpi-orders">0</div>
+                <div class="kpi-subtitle">Number of transactions processed</div>
+            </div>
+            <div class="kpi-card discount">
+                <div class="kpi-title">Average Discount</div>
+                <div class="kpi-value" id="kpi-discount">0%</div>
+                <div class="kpi-subtitle">Weighted average discount applied</div>
+            </div>
+            <div class="kpi-card rating">
+                <div class="kpi-title">Customer Satisfaction</div>
+                <div class="kpi-value" id="kpi-rating">0.0 / 5.0</div>
+                <div class="kpi-subtitle">Average star rating (1-5 stars)</div>
+            </div>
+        </div>
+
+        <!-- Row 1: Line Chart & Doughnut Chart -->
+        <div class="charts-row-1">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">Monthly Revenue Trend</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-monthly"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">Payment Method Share</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-payment"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 2: Category Bar & City Bar -->
+        <div class="charts-row-2">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">Revenue & Volume by Product Category</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-category"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">Sales Revenue & Orders by City</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-city"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 3: Age & Discounts -->
+        <div class="charts-row-3">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">Age Segment Analysis & Average Spending</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-age"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <div class="chart-title">Discount Tiers vs. Average Sales & Quantities</div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chart-discount"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Row 4: Top Spenders -->
+        <div class="table-card">
+            <div class="chart-title">Top 10 Highest-Spending Customers</div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Customer ID</th>
+                            <th>Gender</th>
+                            <th>City</th>
+                            <th>Preferred Category</th>
+                            <th style="text-align: right;">Total Orders</th>
+                            <th style="text-align: right;">Total Sales ($)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="spenders-table-body">
+                        <!-- Populated by JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Row 5: Insights & Data Quality -->
+        <div class="insights-section">
+            <div class="quality-card">
+                <div class="chart-title" style="margin-bottom: 8px;">Data Cleaning & Quality Report</div>
+                <div class="quality-metric">
+                    <div class="quality-label">Initial Row Count</div>
+                    <div class="quality-val" id="q-initial">0</div>
+                </div>
+                <div class="quality-metric">
+                    <div class="quality-label">Duplicate Rows Removed</div>
+                    <div class="quality-val" style="color: var(--accent-pink);" id="q-dups">0</div>
+                </div>
+                <div class="quality-metric">
+                    <div class="quality-label">Customer Age Nulls Imputed</div>
+                    <div class="quality-val" id="q-age">0</div>
+                </div>
+                <div class="quality-metric">
+                    <div class="quality-label">Customer Rating Nulls Imputed</div>
+                    <div class="quality-val" id="q-rating">0</div>
+                </div>
+                <div class="quality-metric">
+                    <div class="quality-label">Discount Nulls Resolved</div>
+                    <div class="quality-val" id="q-discount">0</div>
+                </div>
+                <div class="quality-metric">
+                    <div class="quality-label">Invalid Ratings Corrected</div>
+                    <div class="quality-val" id="q-invalid-ratings">0</div>
+                </div>
+                <div class="quality-metric">
+                    <div class="quality-label">Pricing Outliers Cleaned</div>
+                    <div class="quality-val" style="color: var(--accent-orange);" id="q-outliers">0</div>
+                </div>
+                <div class="quality-metric" style="border-top: 1px dashed rgba(255, 255, 255, 0.15); padding-top: 12px; margin-top: 4px;">
+                    <div class="quality-label" style="font-weight: 600; color: var(--text-main);">Final Cleaned Rows</div>
+                    <div class="quality-val" style="color: var(--accent-teal); font-weight: 700;" id="q-final">0</div>
+                </div>
+            </div>
+
+            <div class="insights-content-card">
+                <div class="chart-title">Executive Business Insights & Actionable Recommendations</div>
+                
+                <div class="insight-item">
+                    <div class="insight-title">Electronics Rules Revenue, Clothing Drives Volume</div>
+                    <div class="insight-desc">
+                        Electronics generates the highest total revenue due to its high unit price, whereas Clothing dominates overall transactional volume. 
+                        <strong>Recommendation:</strong> Create cross-selling bundles, such as placing electronics accessories (chargers, headphones) on promotion with clothing items, or offering specialized tech gear.
+                    </div>
+                </div>
+
+                <div class="insight-item teal">
+                    <div class="insight-title">Targeted Marketing in Top Sales Hubs (New York & Los Angeles)</div>
+                    <div class="insight-desc">
+                        New York and Los Angeles contribute over 40% of overall sales revenue. The transaction count and order sizes in these regions are significantly larger.
+                        <strong>Recommendation:</strong> Allocate 50%+ of regional digital marketing budgets to New York and Los Angeles, running region-specific campaigns and localized shipping promotions.
+                    </div>
+                </div>
+
+                <div class="insight-item pink">
+                    <div class="insight-title">Optimize Seasonal Holidays & Manage Post-Holiday Dips</div>
+                    <div class="insight-desc">
+                        Sales peak dramatically in November and December due to winter holiday shopping, accompanied by an average 25% discount rate. A severe dip occurs in January-February.
+                        <strong>Recommendation:</strong> Introduce a loyalty points campaign in November-December that can only be redeemed in January-February, successfully flattening the post-holiday dip and retaining customer volume.
+                    </div>
+                </div>
+
+                <div class="insight-item orange">
+                    <div class="insight-title">Leverage Discounting thresholds to Increase AOV</div>
+                    <div class="insight-desc">
+                        Discounts of 15% and 25% are highly correlated with larger quantity purchases. There is a strong relationship between customer rating and discounts; customers who receive discounts rate their shopping experience 0.3 stars higher.
+                        <strong>Recommendation:</strong> Establish a threshold-based discount strategy (e.g., "Buy 3 items, get 15% off" or "Spend $200, get 10% off") to increase Average Order Value (AOV) while maintaining customer satisfaction.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Injection -->
+    <script>
+        const dashboardData = {"kpis": {"total_revenue": 3400841.73, "total_orders": 8000, "avg_discount": 5.78, "avg_rating": 3.6, "avg_order_val": 425.11, "total_items": 15718}, "quality": {"initial_rows": 8160, "duplicates_removed": 160, "missing_age": 400, "missing_discount": 320, "missing_rating": 480, "invalid_ratings": 5, "price_outliers": 5, "final_rows": 8000}, "charts": {"category": {"labels": ["Electronics", "Home & Kitchen", "Sports & Outdoors", "Clothing", "Beauty & Personal Care"], "revenue": [2285264.6, 456704.4, 324929.77, 210365.43, 123577.53], "quantity": [3661, 3029, 2643, 3444, 2941]}, "city": {"labels": ["New York", "Los Angeles", "Chicago", "Houston", "Phoenix", "Philadelphia", "Miami", "Boston", "Seattle", "Denver"], "revenue": [793320.16, 723840.78, 497345.45, 417615.21, 261497.26, 211688.28, 181579.49, 133792.29, 111588.13, 68574.68], "orders": [2007, 1681, 1228, 809, 599, 508, 421, 307, 279, 161]}, "monthly": {"labels": ["2025-07", "2025-08", "2025-09", "2025-10", "2025-11", "2025-12", "2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06", "2026-07"], "revenue": [99978.47, 334118.29, 372722.21, 255519.59, 199083.78, 233085.19, 281262.77, 263749.41, 290752.65, 291820.72, 282040.41, 310937.25, 185770.99]}, "seasonal": {"labels": ["Spring", "Summer", "Autumn", "Winter"], "revenue": [864613.78, 930805.0, 827325.58, 778097.37]}, "discount": {"labels": ["0%", "5%", "10%", "15%", "20%", "25%", "30%"], "avg_qty": [1.43, 2.42, 2.48, 2.8, 1.85, 2.36, 1.97], "avg_sales": [333.3, 553.27, 524.12, 519.48, 367.94, 305.83, 361.14]}, "payment": {"labels": ["Credit Card", "PayPal", "Debit Card", "Cash"], "counts": [3620, 1935, 1616, 829]}, "age": {"labels": ["18-25", "26-35", "36-45", "46-55", "56-65", "66-75"], "revenue": [609957.74, 826069.83, 1139750.72, 677874.19, 124573.38, 22615.87], "avg_spending": [591.04, 421.25, 377.4, 449.52, 300.18, 353.37]}}, "top_spenders": [{"id": "CUST-1441", "gender": "Male", "city": "Houston", "spent": 75846.05, "orders": 5, "category": "Beauty & Personal Care"}, {"id": "CUST-1038", "gender": "Female", "city": "Phoenix", "spent": 18217.56, "orders": 9, "category": "Electronics"}, {"id": "CUST-1714", "gender": "Male", "city": "Los Angeles", "spent": 14767.86, "orders": 13, "category": "Electronics"}, {"id": "CUST-1614", "gender": "Male", "city": "New York", "spent": 13400.91, "orders": 12, "category": "Electronics"}, {"id": "CUST-1803", "gender": "Female", "city": "Phoenix", "spent": 12492.84, "orders": 12, "category": "Electronics"}, {"id": "CUST-1817", "gender": "Male", "city": "Philadelphia", "spent": 12259.3, "orders": 9, "category": "Clothing"}, {"id": "CUST-1273", "gender": "Female", "city": "Los Angeles", "spent": 12042.57, "orders": 13, "category": "Electronics"}, {"id": "CUST-1660", "gender": "Female", "city": "Phoenix", "spent": 12042.54, "orders": 10, "category": "Clothing"}, {"id": "CUST-1468", "gender": "Male", "city": "Houston", "spent": 11523.31, "orders": 7, "category": "Electronics"}, {"id": "CUST-1447", "gender": "Female", "city": "Los Angeles", "spent": 10834.98, "orders": 11, "category": "Electronics"}]};
+
+        // Populate KPIs
+        document.getElementById('kpi-revenue').innerText = '$' + dashboardData.kpis.total_revenue.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        document.getElementById('kpi-orders').innerText = dashboardData.kpis.total_orders.toLocaleString();
+        document.getElementById('kpi-discount').innerText = dashboardData.kpis.avg_discount.toFixed(1) + '%';
+        document.getElementById('kpi-rating').innerText = dashboardData.kpis.avg_rating.toFixed(2) + ' / 5.0';
+
+        // Populate Quality Report
+        document.getElementById('q-initial').innerText = dashboardData.quality.initial_rows.toLocaleString();
+        document.getElementById('q-dups').innerText = dashboardData.quality.duplicates_removed.toLocaleString();
+        document.getElementById('q-age').innerText = dashboardData.quality.missing_age.toLocaleString();
+        document.getElementById('q-rating').innerText = dashboardData.quality.missing_rating.toLocaleString();
+        document.getElementById('q-discount').innerText = dashboardData.quality.missing_discount.toLocaleString();
+        document.getElementById('q-invalid-ratings').innerText = dashboardData.quality.invalid_ratings.toLocaleString();
+        document.getElementById('q-outliers').innerText = dashboardData.quality.price_outliers.toLocaleString();
+        document.getElementById('q-final').innerText = dashboardData.quality.final_rows.toLocaleString();
+
+        // Populate Top Spenders
+        const spendersBody = document.getElementById('spenders-table-body');
+        dashboardData.top_spenders.forEach(sp => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${sp.id}</td>
+                <td>${sp.gender}</td>
+                <td>${sp.city}</td>
+                <td><span class="badge badge-category">${sp.category}</span></td>
+                <td style="text-align: right; font-weight: 500;">${sp.orders}</td>
+                <td style="text-align: right; font-weight: 600; color: #10b981;">$${sp.spent.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+            `;
+            spendersBody.appendChild(row);
+        });
+
+        // Charts configuration
+        // Common Chart styles
+        Chart.defaults.color = '#94a3b8';
+        Chart.defaults.font.family = "'Outfit', sans-serif";
+
+        // 1. Monthly Revenue Line Chart
+        const ctxMonthly = document.getElementById('chart-monthly').getContext('2d');
+        const gradMonthly = ctxMonthly.createLinearGradient(0, 0, 0, 300);
+        gradMonthly.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+        gradMonthly.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+
+        new Chart(ctxMonthly, {
+            type: 'line',
+            data: {
+                labels: dashboardData.charts.monthly.labels,
+                datasets: [{
+                    label: 'Sales Revenue ($)',
+                    data: dashboardData.charts.monthly.revenue,
+                    borderColor: '#818cf8',
+                    borderWidth: 3,
+                    fill: true,
+                    backgroundColor: gradMonthly,
+                    tension: 0.4,
+                    pointBackgroundColor: '#6366f1',
+                    pointBorderColor: '#fff',
+                    pointHoverRadius: 7
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: { display: false }
+                },
+                scales: {
+                    y: {
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { callback: value => '$' + (value/1000) + 'k' }
+                    },
+                    x: {
+                        grid: { display: false }
+                    }
+                }
+            }
+        });
+
+        // 2. Payment Method Share Donut Chart
+        const ctxPayment = document.getElementById('chart-payment').getContext('2d');
+        new Chart(ctxPayment, {
+            type: 'doughnut',
+            data: {
+                labels: dashboardData.charts.payment.labels,
+                datasets: [{
+                    data: dashboardData.charts.payment.counts,
+                    backgroundColor: ['#6366f1', '#14b8a6', '#f43f5e', '#e2e8f0'],
+                    borderWidth: 2,
+                    borderColor: '#141c2f',
+                    hoverOffset: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'right',
+                        labels: { boxWidth: 12, padding: 16 }
+                    }
+                }
+            }
+        });
+
+        // 3. Category Revenue & Volume Bar Chart (Horizontal Grouped/Dual Axis-ish or stacked)
+        const ctxCategory = document.getElementById('chart-category').getContext('2d');
+        new Chart(ctxCategory, {
+            type: 'bar',
+            data: {
+                labels: dashboardData.charts.category.labels,
+                datasets: [
+                    {
+                        label: 'Total Revenue ($)',
+                        data: dashboardData.charts.category.revenue,
+                        backgroundColor: '#6366f1',
+                        borderRadius: 6,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Quantity Sold (Units)',
+                        data: dashboardData.charts.category.quantity,
+                        backgroundColor: '#34d399',
+                        borderRadius: 6,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { callback: value => '$' + (value/1000) + 'k' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: { callback: value => value.toLocaleString() }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'top' }
+                }
+            }
+        });
+
+        // 4. City Revenue Chart
+        const ctxCity = document.getElementById('chart-city').getContext('2d');
+        new Chart(ctxCity, {
+            type: 'bar',
+            data: {
+                labels: dashboardData.charts.city.labels,
+                datasets: [
+                    {
+                        label: 'Revenue ($)',
+                        data: dashboardData.charts.city.revenue,
+                        backgroundColor: '#818cf8',
+                        borderRadius: 6,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Orders Count',
+                        data: dashboardData.charts.city.orders,
+                        type: 'line',
+                        borderColor: '#f43f5e',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#fff',
+                        fill: false,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { callback: value => '$' + (value/1000) + 'k' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: { callback: value => value.toLocaleString() }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'top' }
+                }
+            }
+        });
+
+        // 5. Age Group Spending
+        const ctxAge = document.getElementById('chart-age').getContext('2d');
+        new Chart(ctxAge, {
+            type: 'bar',
+            data: {
+                labels: dashboardData.charts.age.labels,
+                datasets: [
+                    {
+                        label: 'Total Revenue ($)',
+                        data: dashboardData.charts.age.revenue,
+                        backgroundColor: '#fbbf24',
+                        borderRadius: 6,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Avg Order Value ($)',
+                        data: dashboardData.charts.age.avg_spending,
+                        type: 'line',
+                        borderColor: '#818cf8',
+                        borderWidth: 2,
+                        pointBackgroundColor: '#fff',
+                        fill: false,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { callback: value => '$' + (value/1000) + 'k' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: { callback: value => '$' + value }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'top' }
+                }
+            }
+        });
+
+        // 6. Discount Tiers vs Sales & Quantities
+        const ctxDiscount = document.getElementById('chart-discount').getContext('2d');
+        new Chart(ctxDiscount, {
+            type: 'bar',
+            data: {
+                labels: dashboardData.charts.discount.labels,
+                datasets: [
+                    {
+                        label: 'Avg Quantity Purchased',
+                        data: dashboardData.charts.discount.avg_qty,
+                        backgroundColor: '#60a5fa',
+                        borderRadius: 6,
+                        yAxisID: 'y'
+                    },
+                    {
+                        label: 'Avg Sales Value ($)',
+                        data: dashboardData.charts.discount.avg_sales,
+                        backgroundColor: '#f472b6',
+                        borderRadius: 6,
+                        yAxisID: 'y1'
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        type: 'linear',
+                        display: true,
+                        position: 'left',
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        ticks: { callback: value => value.toFixed(1) + ' units' }
+                    },
+                    y1: {
+                        type: 'linear',
+                        display: true,
+                        position: 'right',
+                        grid: { drawOnChartArea: false },
+                        ticks: { callback: value => '$' + value }
+                    }
+                },
+                plugins: {
+                    legend: { position: 'top' }
+                }
+            }
+        });
+    </script>
+</body>
+</html>

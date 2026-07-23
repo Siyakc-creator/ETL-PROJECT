@@ -1,0 +1,11 @@
+Customer ID,Gender,City,Total_Spent,Orders,Avg_Order_Value,Preferred_Category
+CUST-1441,Male,Houston,75846.05,5,15169.210000000001,Beauty & Personal Care
+CUST-1038,Female,Phoenix,18217.56,9,2024.1733333333334,Electronics
+CUST-1714,Male,Los Angeles,14767.86,13,1135.9892307692307,Electronics
+CUST-1614,Male,New York,13400.91,12,1116.7425,Electronics
+CUST-1803,Female,Phoenix,12492.84,12,1041.07,Electronics
+CUST-1817,Male,Philadelphia,12259.300000000001,9,1362.1444444444446,Clothing
+CUST-1273,Female,Los Angeles,12042.57,13,926.3515384615384,Electronics
+CUST-1660,Female,Phoenix,12042.539999999999,10,1204.254,Clothing
+CUST-1468,Male,Houston,11523.31,7,1646.1871428571428,Electronics
+CUST-1447,Female,Los Angeles,10834.98,11,984.9981818181818,Electronics
